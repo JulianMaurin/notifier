@@ -4,9 +4,8 @@ openapi-python-client 0.30 generates on httpx2, and ``import notifier_client``
 loads ``generated/client.py`` through ``generated/__init__.py``, so a
 hand-written layer left on httpx would load both stacks on every import.
 
-Checked in a subprocess: ``conftest.py`` calls ``httpx2.alias_httpx()`` so that
-respx (httpx-only) can mock httpx2, and that alias would make a stray
-``import httpx`` in the SDK resolve to httpx2 in-process and pass unnoticed.
+Checked in a subprocess, so the probe sees only what ``import notifier_client``
+loads, not the modules of the test run itself.
 """
 
 import subprocess

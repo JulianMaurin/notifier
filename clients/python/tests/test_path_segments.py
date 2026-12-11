@@ -16,8 +16,8 @@ import re
 from pathlib import Path
 
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 import notifier_client
 from notifier_client import NotifierClient, NotifierError, RetryConfig
@@ -65,11 +65,11 @@ CALLS = [
 ]
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("name", "call", "path"), CALLS, ids=[c[0] for c in CALLS])
 async def test_an_id_is_sent_as_one_escaped_segment(name, call, path):
-    route = respx.route(host="t.local").mock(return_value=httpx2.Response(404))
+    route = httpx2_respx.route(host="t.local").mock(return_value=httpx2.Response(404))
     async with NotifierClient(
         base_url="https://t.local",
         api_key="nk_x",
@@ -164,10 +164,10 @@ def test_a_value_that_is_itself_a_dot_segment_is_refused(value):
         segment(value)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_a_dot_segment_id_sends_no_request():
-    route = respx.route(host="t.local").mock(return_value=httpx2.Response(200, json={}))
+    route = httpx2_respx.route(host="t.local").mock(return_value=httpx2.Response(200, json={}))
     async with NotifierClient(base_url="https://t.local", api_key="nk_x") as c:
         with pytest.raises(ValueError):
             await c.templates.preview("..")

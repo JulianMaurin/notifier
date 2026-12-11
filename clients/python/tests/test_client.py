@@ -1,6 +1,6 @@
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 from notifier_client import (
     AUTO,
@@ -20,10 +20,10 @@ def fast_retry():
     return RetryConfig(max_attempts=2, backoff_base=0.0)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_health_round_trip(fast_retry):
-    respx.get("https://t.local/health").mock(
+    httpx2_respx.get("https://t.local/health").mock(
         return_value=httpx2.Response(200, json={"status": "ok"})
     )
     async with NotifierClient(
@@ -33,10 +33,10 @@ async def test_health_round_trip(fast_retry):
     assert result == {"status": "ok"}
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_dispatch_sends_x_api_key_header_and_returns_typed(fast_retry):
-    route = respx.post("https://t.local/api/v1/dispatch").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/dispatch").mock(
         return_value=httpx2.Response(
             202,
             json={
@@ -68,10 +68,10 @@ async def test_dispatch_sends_x_api_key_header_and_returns_typed(fast_retry):
     assert result.status == "succeeded"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_dispatch_with_auto_idempotency_generates_ulid(fast_retry):
-    route = respx.post("https://t.local/api/v1/dispatch").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/dispatch").mock(
         return_value=httpx2.Response(
             202,
             json={
@@ -104,10 +104,10 @@ async def test_dispatch_with_auto_idempotency_generates_ulid(fast_retry):
     assert "AUTO" not in body
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_dispatch_never_auto_retried_without_idempotency_key(fast_retry):
-    route = respx.post("https://t.local/api/v1/dispatch").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/dispatch").mock(
         return_value=httpx2.Response(503),
     )
     async with NotifierClient(
@@ -128,10 +128,10 @@ async def test_dispatch_never_auto_retried_without_idempotency_key(fast_retry):
     assert "variables" not in body
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_dispatch_retried_with_idempotency_key(fast_retry):
-    route = respx.post("https://t.local/api/v1/dispatch").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/dispatch").mock(
         side_effect=[
             httpx2.Response(503),
             httpx2.Response(
@@ -164,10 +164,10 @@ async def test_dispatch_retried_with_idempotency_key(fast_retry):
     assert route.call_count == 2
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_validation_error_with_field_path(fast_retry):
-    respx.post("https://t.local/api/v1/dispatch").mock(
+    httpx2_respx.post("https://t.local/api/v1/dispatch").mock(
         return_value=httpx2.Response(
             422,
             json={
@@ -193,10 +193,10 @@ async def test_validation_error_with_field_path(fast_retry):
     assert exc.value.section == "variables"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_auth_error_on_401(fast_retry):
-    route = respx.get("https://t.local/health").mock(return_value=httpx2.Response(401))
+    route = httpx2_respx.get("https://t.local/health").mock(return_value=httpx2.Response(401))
     async with NotifierClient(
         base_url="https://t.local", api_key="bad", retry_config=fast_retry
     ) as c:
@@ -206,11 +206,11 @@ async def test_auth_error_on_401(fast_retry):
     assert route.call_count == 1
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_rate_limited_when_429_exhausted(fast_retry):
     # max_attempts=2; both 429 → final response surfaces as RateLimited
-    respx.get("https://t.local/health").mock(
+    httpx2_respx.get("https://t.local/health").mock(
         return_value=httpx2.Response(429, headers={"Retry-After": "0"})
     )
     async with NotifierClient(
@@ -227,10 +227,10 @@ def test_repr_redacts_api_key():
     assert "nk_***" in repr(c)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_health_returns_dict(fast_retry):
-    respx.get("https://t.local/health").mock(
+    httpx2_respx.get("https://t.local/health").mock(
         return_value=httpx2.Response(200, json={"status": "ok", "build_id": "abc"})
     )
     async with NotifierClient(
@@ -241,11 +241,11 @@ async def test_health_returns_dict(fast_retry):
     assert result["status"] == "ok"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_typed_request_empty_body_raises_notifier_error(fast_retry):
     """200 with empty body on a typed endpoint raises NotifierError (not KeyError)."""
-    respx.post("https://t.local/api/v1/dispatch").mock(
+    httpx2_respx.post("https://t.local/api/v1/dispatch").mock(
         return_value=httpx2.Response(200, content=b""),
     )
     async with NotifierClient(
@@ -261,7 +261,7 @@ async def test_typed_request_empty_body_raises_notifier_error(fast_retry):
     assert "DispatchOut" in str(exc.value)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_dispatch_omits_variables_when_caller_passes_none(fast_retry):
     """variables=None (or omitted) → wire body has no `variables` key.
@@ -269,7 +269,7 @@ async def test_dispatch_omits_variables_when_caller_passes_none(fast_retry):
     Symmetric with metadata handling: optional dict-bag fields are UNSET
     when the caller doesn't supply them, not always-sent empty dicts.
     """
-    route = respx.post("https://t.local/api/v1/dispatch").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/dispatch").mock(
         return_value=httpx2.Response(
             202,
             json={
@@ -329,12 +329,12 @@ _REDELIVERED = {
 }
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_redeliver_posts_to_the_dispatch_and_returns_typed(fast_retry):
-    route = respx.post("https://t.local/api/v1/dispatch/01HABCDEFGHJKMNPQRSTVWXYZ0/redeliver").mock(
-        return_value=httpx2.Response(202, json=_REDELIVERED)
-    )
+    route = httpx2_respx.post(
+        "https://t.local/api/v1/dispatch/01HABCDEFGHJKMNPQRSTVWXYZ0/redeliver"
+    ).mock(return_value=httpx2.Response(202, json=_REDELIVERED))
     async with NotifierClient(
         base_url="https://t.local", api_key="nk_secret", retry_config=fast_retry
     ) as c:
@@ -345,12 +345,12 @@ async def test_redeliver_posts_to_the_dispatch_and_returns_typed(fast_retry):
     assert [a.attempt for a in result.attempts] == [1, 2]
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_redeliver_is_never_auto_retried(fast_retry):
     """Each call may spend an attempt against the per-channel cap, and a 5xx
     may follow a send that landed — whether to go again is the caller's call."""
-    route = respx.post("https://t.local/api/v1/dispatch/d1/redeliver").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/dispatch/d1/redeliver").mock(
         return_value=httpx2.Response(503),
     )
     async with NotifierClient(
@@ -361,10 +361,10 @@ async def test_redeliver_is_never_auto_retried(fast_retry):
     assert route.call_count == 1
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_redeliver_at_the_attempt_cap_raises_409(fast_retry):
-    respx.post("https://t.local/api/v1/dispatch/d1/redeliver").mock(
+    httpx2_respx.post("https://t.local/api/v1/dispatch/d1/redeliver").mock(
         return_value=httpx2.Response(
             409,
             json={"detail": {"message": "attempt cap reached", "channel_ids": ["ch1"]}},

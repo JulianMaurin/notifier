@@ -26,16 +26,6 @@ from typing import Literal
 import httpx2
 import pytest
 
-# respx mocks httpx only. The alias makes its `import httpx` resolve to httpx2,
-# so mocks are httpx2 objects end to end — tests only: httpx2's own docstring
-# says libraries never call this. It has to run before anything imports httpx,
-# which is why pyproject's addopts disables respx's entry-point plugin and this
-# file loads it below. The alias would also hide a stray `import httpx` in the
-# SDK; tests/test_http_stack.py checks that in a subprocess, without it (#141).
-httpx2.alias_httpx()
-
-pytest_plugins = ["respx.plugin"]
-
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 # Subprocess + readiness timeouts. Tuned for a quiet dev VM; bump these if a

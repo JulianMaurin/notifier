@@ -11,8 +11,8 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 import notifier_client
 from notifier_client import (
@@ -96,8 +96,8 @@ def _json(status: int, body: Any) -> httpx2.Response:
 
 async def _raised(call: Call, response: httpx2.Response, *, retry=NO_RETRY) -> BaseException:
     method, path = ROUTES[call]
-    with respx.mock:
-        route = respx.route(method=method, url=BASE + path).mock(return_value=response)
+    with httpx2_respx.mock:
+        route = httpx2_respx.route(method=method, url=BASE + path).mock(return_value=response)
         async with NotifierClient(base_url=BASE, api_key="nk_x", retry_config=retry) as c:
             with pytest.raises(NotifierError) as info:
                 await call(c)
@@ -242,23 +242,23 @@ async def test_a_malformed_2xx_is_not_retried_even_with_retries_on():
 @pytest.mark.parametrize("status", [200, 204])
 async def test_an_empty_2xx_delete_still_returns_none(call, status):
     method, path = ROUTES[call]
-    with respx.mock:
-        respx.route(method=method, url=BASE + path).mock(return_value=_empty(status))
+    with httpx2_respx.mock:
+        httpx2_respx.route(method=method, url=BASE + path).mock(return_value=_empty(status))
         async with NotifierClient(base_url=BASE, api_key="nk_x", retry_config=NO_RETRY) as c:
             assert await call(c) is None
 
 
 async def test_health_still_returns_the_mapping_as_sent():
     body = {"status": "ok", "environment": "production", "extra": [1]}
-    with respx.mock:
-        respx.get(BASE + "/health").mock(return_value=_json(200, body))
+    with httpx2_respx.mock:
+        httpx2_respx.get(BASE + "/health").mock(return_value=_json(200, body))
         async with NotifierClient(base_url=BASE, api_key="nk_x", retry_config=NO_RETRY) as c:
             assert await c.health() == body
 
 
 async def test_an_empty_2xx_list_is_an_empty_list():
-    with respx.mock:
-        respx.get(BASE + "/api/v1/channels").mock(return_value=_json(200, []))
+    with httpx2_respx.mock:
+        httpx2_respx.get(BASE + "/api/v1/channels").mock(return_value=_json(200, []))
         async with NotifierClient(base_url=BASE, api_key="nk_x", retry_config=NO_RETRY) as c:
             assert await c.channels.list() == []
 

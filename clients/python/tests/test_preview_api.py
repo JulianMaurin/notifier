@@ -1,6 +1,6 @@
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 from notifier_client import NotifierClient, PreviewResponse, RetryConfig
 
@@ -10,10 +10,10 @@ def fast_retry():
     return RetryConfig(max_attempts=2, backoff_base=0.0)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_preview_renders_inline(fast_retry):
-    route = respx.post("https://t.local/api/v1/preview").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/preview").mock(
         return_value=httpx2.Response(
             200,
             json={
@@ -40,10 +40,10 @@ async def test_preview_renders_inline(fast_retry):
     assert result.title == "hello world"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_preview_returns_error_section(fast_retry):
-    respx.post("https://t.local/api/v1/preview").mock(
+    httpx2_respx.post("https://t.local/api/v1/preview").mock(
         return_value=httpx2.Response(
             200,
             json={

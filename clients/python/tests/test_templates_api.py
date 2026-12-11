@@ -1,8 +1,8 @@
 import json
 
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 from notifier_client import (
     NotifierClient,
@@ -35,10 +35,10 @@ _TEMPLATE_BODY = {
 _PREVIEW_BODY = {"title": "T", "body": "B", "error": None, "error_section": None}
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_list_returns_typed(fast_retry):
-    respx.get("https://t.local/api/v1/templates").mock(
+    httpx2_respx.get("https://t.local/api/v1/templates").mock(
         return_value=httpx2.Response(200, json=[_TEMPLATE_BODY, _TEMPLATE_BODY])
     )
     async with NotifierClient(
@@ -49,10 +49,10 @@ async def test_templates_list_returns_typed(fast_retry):
     assert isinstance(result[0], TemplateOut)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_create_sends_body_and_returns_typed(fast_retry):
-    route = respx.post("https://t.local/api/v1/templates").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/templates").mock(
         return_value=httpx2.Response(201, json=_TEMPLATE_BODY)
     )
     async with NotifierClient(
@@ -69,10 +69,10 @@ async def test_templates_create_sends_body_and_returns_typed(fast_retry):
     assert isinstance(result, TemplateOut)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_get_returns_typed(fast_retry):
-    respx.get("https://t.local/api/v1/templates/01HT").mock(
+    httpx2_respx.get("https://t.local/api/v1/templates/01HT").mock(
         return_value=httpx2.Response(200, json=_TEMPLATE_BODY)
     )
     async with NotifierClient(
@@ -83,10 +83,10 @@ async def test_templates_get_returns_typed(fast_retry):
     assert result.id == "01HT"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_update_patches_and_returns_typed(fast_retry):
-    route = respx.patch("https://t.local/api/v1/templates/01HT").mock(
+    route = httpx2_respx.patch("https://t.local/api/v1/templates/01HT").mock(
         return_value=httpx2.Response(200, json={**_TEMPLATE_BODY, "name": "renamed"})
     )
     async with NotifierClient(
@@ -108,10 +108,12 @@ async def test_templates_update_patches_and_returns_typed(fast_retry):
     assert result.name == "renamed"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_delete_returns_none(fast_retry):
-    respx.delete("https://t.local/api/v1/templates/01HT").mock(return_value=httpx2.Response(204))
+    httpx2_respx.delete("https://t.local/api/v1/templates/01HT").mock(
+        return_value=httpx2.Response(204)
+    )
     async with NotifierClient(
         base_url="https://t.local", api_key="nk_x", retry_config=fast_retry
     ) as c:
@@ -119,11 +121,11 @@ async def test_templates_delete_returns_none(fast_retry):
     assert result is None
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 @pytest.mark.parametrize("status", [500, 502, 503, 504])
 async def test_templates_delete_not_auto_retried_on_5xx(fast_retry, status):
-    route = respx.delete("https://t.local/api/v1/templates/01HT").mock(
+    route = httpx2_respx.delete("https://t.local/api/v1/templates/01HT").mock(
         return_value=httpx2.Response(status),
     )
     async with NotifierClient(
@@ -135,10 +137,10 @@ async def test_templates_delete_not_auto_retried_on_5xx(fast_retry, status):
     assert route.call_count == 1
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_preview_with_variables(fast_retry):
-    route = respx.post("https://t.local/api/v1/templates/01HT/preview").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/templates/01HT/preview").mock(
         return_value=httpx2.Response(200, json=_PREVIEW_BODY)
     )
     async with NotifierClient(
@@ -152,10 +154,10 @@ async def test_templates_preview_with_variables(fast_retry):
     assert result.body == "B"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_preview_without_variables_uses_sample(fast_retry):
-    route = respx.post("https://t.local/api/v1/templates/01HT/preview").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/templates/01HT/preview").mock(
         return_value=httpx2.Response(200, json=_PREVIEW_BODY)
     )
     async with NotifierClient(
@@ -168,10 +170,10 @@ async def test_templates_preview_without_variables_uses_sample(fast_retry):
     assert result.title == "T"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_templates_create_validation_error(fast_retry):
-    respx.post("https://t.local/api/v1/templates").mock(
+    httpx2_respx.post("https://t.local/api/v1/templates").mock(
         return_value=httpx2.Response(
             422,
             json={

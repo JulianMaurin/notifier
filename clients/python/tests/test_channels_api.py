@@ -1,6 +1,6 @@
 import httpx2
+import httpx2_respx
 import pytest
-import respx
 
 from notifier_client import (
     ChannelOut,
@@ -28,10 +28,10 @@ _CHANNEL_BODY = {
 }
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_channels_list_returns_typed(fast_retry):
-    respx.get("https://t.local/api/v1/channels").mock(
+    httpx2_respx.get("https://t.local/api/v1/channels").mock(
         return_value=httpx2.Response(200, json=[_CHANNEL_BODY])
     )
     async with NotifierClient(
@@ -43,10 +43,10 @@ async def test_channels_list_returns_typed(fast_retry):
     assert result[0].name == "ops"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_channels_create_sends_body_and_returns_typed(fast_retry):
-    route = respx.post("https://t.local/api/v1/channels").mock(
+    route = httpx2_respx.post("https://t.local/api/v1/channels").mock(
         return_value=httpx2.Response(201, json=_CHANNEL_BODY)
     )
     async with NotifierClient(
@@ -62,10 +62,10 @@ async def test_channels_create_sends_body_and_returns_typed(fast_retry):
     assert isinstance(result, ChannelOut)
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_channels_get_returns_typed(fast_retry):
-    respx.get("https://t.local/api/v1/channels/01HA").mock(
+    httpx2_respx.get("https://t.local/api/v1/channels/01HA").mock(
         return_value=httpx2.Response(200, json=_CHANNEL_BODY)
     )
     async with NotifierClient(
@@ -76,10 +76,10 @@ async def test_channels_get_returns_typed(fast_retry):
     assert result.id == "01HA"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_channels_update_patches_and_returns_typed(fast_retry):
-    route = respx.patch("https://t.local/api/v1/channels/01HA").mock(
+    route = httpx2_respx.patch("https://t.local/api/v1/channels/01HA").mock(
         return_value=httpx2.Response(200, json={**_CHANNEL_BODY, "name": "renamed"})
     )
     async with NotifierClient(
@@ -92,10 +92,12 @@ async def test_channels_update_patches_and_returns_typed(fast_retry):
     assert result.name == "renamed"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_channels_delete_returns_none(fast_retry):
-    respx.delete("https://t.local/api/v1/channels/01HA").mock(return_value=httpx2.Response(204))
+    httpx2_respx.delete("https://t.local/api/v1/channels/01HA").mock(
+        return_value=httpx2.Response(204)
+    )
     async with NotifierClient(
         base_url="https://t.local", api_key="nk_x", retry_config=fast_retry
     ) as c:
@@ -103,10 +105,10 @@ async def test_channels_delete_returns_none(fast_retry):
     assert result is None
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_channels_send_test_returns_typed(fast_retry):
-    respx.post("https://t.local/api/v1/channels/01HA/test").mock(
+    httpx2_respx.post("https://t.local/api/v1/channels/01HA/test").mock(
         return_value=httpx2.Response(200, json={"success": True, "reason": "ok"})
     )
     async with NotifierClient(
@@ -117,10 +119,10 @@ async def test_channels_send_test_returns_typed(fast_retry):
     assert result.success is True
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 async def test_channels_create_validation_error(fast_retry):
-    respx.post("https://t.local/api/v1/channels").mock(
+    httpx2_respx.post("https://t.local/api/v1/channels").mock(
         return_value=httpx2.Response(
             422,
             json={
@@ -138,11 +140,11 @@ async def test_channels_create_validation_error(fast_retry):
     assert exc.value.field_path == "body.apprise_url"
 
 
-@respx.mock
+@httpx2_respx.mock
 @pytest.mark.asyncio
 @pytest.mark.parametrize("status", [500, 502, 503, 504])
 async def test_channels_delete_not_auto_retried_on_5xx(fast_retry, status):
-    route = respx.delete("https://t.local/api/v1/channels/01HA").mock(
+    route = httpx2_respx.delete("https://t.local/api/v1/channels/01HA").mock(
         return_value=httpx2.Response(status),
     )
     async with NotifierClient(

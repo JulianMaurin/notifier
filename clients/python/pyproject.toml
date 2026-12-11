@@ -18,16 +18,14 @@ dependencies = [
 dev = [
     "pytest>=9.1.1,<10",
     "pytest-asyncio>=1.4.0,<2",
-    "respx>=0.23.1,<0.24",
+    "httpx2-respx>=1.2.1,<2",
     "openapi-python-client>=0.29.1,<0.31",
     "ruff>=0.17.1,<0.18",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# -p no:respx: respx's entry-point plugin imports httpx before conftest can
-# alias it to httpx2; tests/conftest.py registers the plugin itself, after.
-addopts = "-v --tb=short -m 'not integration' -p no:respx"
+addopts = "-v --tb=short -m 'not integration'"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "session"
 asyncio_default_test_loop_scope = "session"
