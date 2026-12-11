@@ -32,7 +32,6 @@ import pytest
 # which is why pyproject's addopts disables respx's entry-point plugin and this
 # file loads it below. The alias would also hide a stray `import httpx` in the
 # SDK; tests/test_http_stack.py checks that in a subprocess, without it (#141).
-httpx2.alias_httpx()
 
 pytest_plugins = ["respx.plugin"]
 
